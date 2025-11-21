@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ma Liste de Tâches</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: #fff;
+            color: #1a1a1a;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e5e5e5;
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .counter {
+            display: inline-block;
+            background: #f5f5f5;
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        #taskInput {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #d4d4d4;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        #taskInput:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        #addBtn {
+            padding: 10px 20px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        #addBtn:hover {
+            background: #1d4ed8;
+        }
+
+        #addBtn:active {
+            background: #1e40af;
+        }
+
+        .hint {
+            font-size: 12px;
+            color: #737373;
+            margin-bottom: 20px;
+        }
+
+        .task-list {
+            list-style: none;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #fafafa;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            border-left: 4px solid #2563eb;
+            transition: all 0.2s ease;
+        }
+
+        .task-item:hover {
+            background: #f5f5f5;
+        }
+
+        .task-item.completed {
+            opacity: 0.6;
+            border-left-color: rgba(37, 99, 235, 0.6);
+        }
+
+        .task-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #d4d4d4;
+            border-radius: 3px;
+            cursor: pointer;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: white;
+            transition: all 0.2s ease;
+        }
+
+        .task-checkbox:hover {
+            border-color: #2563eb;
+        }
+
+        .task-item.completed .task-checkbox {
+            background: #2563eb;
+            border-color: #2563eb;
+        }
+
+        .task-text {
+            flex: 1;
+            font-size: 16px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: #737373;
+        }
+
+        .delete-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: none;
+            color: #dc2626;
+            cursor: pointer;
+            font-size: 18px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            border-radius: 4px;
+            padding: 0;
+        }
+
+        .task-item:hover .delete-btn {
+            opacity: 1;
+        }
+
+        .delete-btn:hover {
+            background: rgba(220, 38, 38, 0.1);
+        }
+
+        .empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-title {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 12px;
+            color: #737373;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1a1a1a;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 4px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.error {
+            background: #dc2626;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Ma Liste de Tâches</h1>
+            <span class="counter" id="counter" style="display: none;"></span>
+        </div>
+
+        <div class="input-group">
+            <input 
+                type="text" 
+                id="taskInput" 
+                placeholder="Ajouter une tâche..."
+                autocomplete="off"
+            >
+            <button id="addBtn">Ajouter</button>
+        </div>
+        <p class="hint">Appuyez sur Entrée pour ajouter rapidement</p>
+
+        <ul class="task-list" id="taskList"></ul>
+
+        <div class="empty" id="empty">
+            <p class="empty-title">Aucune tâche</p>
+            <p>Ajoutez votre première tâche pour commencer</p>
+        </div>
+
+        <div class="footer" id="footer" style="display: none;"></div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const taskInput = document.getElementById('taskInput');
+        const addBtn = document.getElementById('addBtn');
+        const taskList = document.getElementById('taskList');
+        const empty = document.getElementById('empty');
+        const counter = document.getElementById('counter');
+        const footer = document.getElementById('footer');
+        const toast = document.getElementById('toast');
+
+        let tasks = [];
+
+        function init() {
+            const saved = localStorage.getItem('tasks');
+            if (saved) {
+                try {
+                    tasks = JSON.parse(saved);
+                } catch (e) {
+                    tasks = [];
+                }
+            }
+            render();
+        }
+
+        function saveTasks() {
+            localStorage.setItem('tasks', JSON.stringify(tasks));
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function addTask() {
+            const text = taskInput.value.trim();
+            if (!text) {
+                showToast('Veuillez entrer une tâche', 'error');
+                return;
+            }
+
+            tasks.push({
+                id: generateId(),
+                text: text,
+                completed: false
+            });
+
+            saveTasks();
+            taskInput.value = '';
+            render();
+            showToast('Tâche ajoutée');
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                saveTasks();
+                render();
+            }
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveTasks();
+            render();
+            showToast('Tâche supprimée');
+        }
+
+        function render() {
+            taskList.innerHTML = '';
+
+            if (tasks.length === 0) {
+                empty.style.display = 'block';
+                counter.style.display = 'none';
+                footer.style.display = 'none';
+                return;
+            }
+
+            empty.style.display = 'none';
+            counter.style.display = 'inline-block';
+            footer.style.display = 'block';
+
+            tasks.forEach(task => {
+                const li = document.createElement('li');
+                li.className = 'task-item' + (task.completed ? ' completed' : '');
+
+                li.innerHTML = `
+                    <div class="task-checkbox">${task.completed ? '✓' : ''}</div>
+                    <div class="task-text">${escapeHtml(task.text)}</div>
+                    <button class="delete-btn">✕</button>
+                `;
+
+                li.querySelector('.task-checkbox').addEventListener('click', () => toggleTask(task.id));
+                li.querySelector('.task-text').addEventListener('click', () => toggleTask(task.id));
+                li.querySelector('.delete-btn').addEventListener('click', () => deleteTask(task.id));
+
+                taskList.appendChild(li);
+            });
+
+            updateStats();
+        }
+
+        function updateStats() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const active = total - completed;
+
+            counter.textContent = `${completed}/${total}`;
+            footer.textContent = active === 0 
+                ? 'Toutes les tâches sont terminées !'
+                : active === 1 
+                ? '1 tâche restante'
+                : `${active} tâches restantes`;
+        }
+
+        function showToast(message, type = 'success') {
+            toast.textContent = message;
+            toast.className = 'toast' + (type === 'error' ? ' error' : '');
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        addBtn.addEventListener('click', addTask);
+        taskInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTask();
+        });
+
+        init();
+    </script>
+</body>
+</html>
